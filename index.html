@@ -1,0 +1,2856 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مدير المهام التفاعلي — تطبيق شيعي لإدارة المهام</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const ICON_SVGS = {
+      "Plus": `<path d="M5 12h14"/><path d="M12 5v14"/>`,
+      "Check": `<path d="M20 6 9 17l-5-5"/>`,
+      "Pencil": `<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>`,
+      "Trash2": `<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>`,
+      "X": `<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`,
+      "ListTodo": `<rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>`,
+      "CheckCircle2": `<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>`,
+      "Clock": `<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>`,
+      "Trophy": `<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>`,
+      "Store": `<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>`,
+      "Palette": `<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>`,
+      "Lock": `<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>`,
+      "Smile": `<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>`,
+      "AlertCircle": `<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>`,
+      "Play": `<polygon points="6 3 20 12 6 21 6 3"/>`,
+      "Pause": `<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>`,
+      "History": `<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`,
+      "RotateCcw": `<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>`,
+      "BookOpen": `<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>`,
+      "ArrowLeft": `<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>`,
+      "RefreshCw": `<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>`,
+      "Gift": `<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>`,
+      "Sun": `<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>`,
+      "Moon": `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>`,
+      "Unlock": `<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>`,
+      "Award": `<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>`,
+      "Medal": `<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/>`,
+      "AlertTriangle": `<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>`,
+      "Download": `<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>`,
+      "Upload": `<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>`
+    };
+
+    function LucideIcon({ iconName, className = "h-4 w-4", ...rest }) {
+      const inner = ICON_SVGS[iconName] || '';
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          dangerouslySetInnerHTML={{ __html: inner }}
+          {...rest}
+        />
+      );
+    }
+
+    const Plus = (props) => <LucideIcon iconName="Plus" {...props} />;
+    const Check = (props) => <LucideIcon iconName="Check" {...props} />;
+    const Pencil = (props) => <LucideIcon iconName="Pencil" {...props} />;
+    const Trash2 = (props) => <LucideIcon iconName="Trash2" {...props} />;
+    const X = (props) => <LucideIcon iconName="X" {...props} />;
+    const ListTodo = (props) => <LucideIcon iconName="ListTodo" {...props} />;
+    const CheckCircle2 = (props) => <LucideIcon iconName="CheckCircle2" {...props} />;
+    const Clock = (props) => <LucideIcon iconName="Clock" {...props} />;
+    const Trophy = (props) => <LucideIcon iconName="Trophy" {...props} />;
+    const Store = (props) => <LucideIcon iconName="Store" {...props} />;
+    const Palette = (props) => <LucideIcon iconName="Palette" {...props} />;
+    const Lock = (props) => <LucideIcon iconName="Lock" {...props} />;
+    const Smile = (props) => <LucideIcon iconName="Smile" {...props} />;
+    const AlertCircle = (props) => <LucideIcon iconName="AlertCircle" {...props} />;
+    const Play = (props) => <LucideIcon iconName="Play" {...props} />;
+    const Pause = (props) => <LucideIcon iconName="Pause" {...props} />;
+    const History = (props) => <LucideIcon iconName="History" {...props} />;
+    const RotateCcw = (props) => <LucideIcon iconName="RotateCcw" {...props} />;
+    const BookOpen = (props) => <LucideIcon iconName="BookOpen" {...props} />;
+    const ArrowLeft = (props) => <LucideIcon iconName="ArrowLeft" {...props} />;
+    const RefreshCw = (props) => <LucideIcon iconName="RefreshCw" {...props} />;
+    const Gift = (props) => <LucideIcon iconName="Gift" {...props} />;
+    const Sun = (props) => <LucideIcon iconName="Sun" {...props} />;
+    const Moon = (props) => <LucideIcon iconName="Moon" {...props} />;
+    const Unlock = (props) => <LucideIcon iconName="Unlock" {...props} />;
+    const Award = (props) => <LucideIcon iconName="Award" {...props} />;
+    const Medal = (props) => <LucideIcon iconName="Medal" {...props} />;
+    const AlertTriangle = (props) => <LucideIcon iconName="AlertTriangle" {...props} />;
+    const Download = (props) => <LucideIcon iconName="Download" {...props} />;
+    const Upload = (props) => <LucideIcon iconName="Upload" {...props} />;
+
+// ============================================================================
+// الدرس التفاعلي: تطبيق إدارة المهام باستخدام React
+// ============================================================================
+const STORAGE_KEY = 'react_tutorial_tasks_v1';
+const BG_STORAGE_KEY = 'react_tutorial_bg_store_v1';
+const WALLET_STORAGE_KEY = 'react_tutorial_wallet_v1';
+const HISTORY_STORAGE_KEY = 'react_tutorial_history_v1';
+const HADITHS_STORAGE_KEY = 'react_tutorial_hadiths_v1';
+const HADITH_SPENT_KEY = 'react_tutorial_hadith_spent_v1';
+const EXTRA_SLOTS_KEY = 'react_tutorial_extra_slots_v1';
+const GIFT_STORAGE_KEY = 'react_tutorial_gifts_v1';
+const THEME_STORAGE_KEY = 'react_tutorial_theme_v1';
+const XP_STORAGE_KEY = 'react_tutorial_xp_v1';
+const ACTIVE_TITLE_KEY = 'react_tutorial_active_title_v1';
+const PENALTY_STORAGE_KEY = 'react_tutorial_penalties_v1';
+const LIFETIME_STATS_KEY = 'react_tutorial_lifetime_stats_v1';
+const UNLOCKED_ACH_KEY = 'react_tutorial_unlocked_ach_v1';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// قائمة الإنجازات العشرة والألقاب العشرة المرتبطة بها
+const ACHIEVEMENTS = [
+  {
+    id: 'ach-first-task',
+    name: 'بداية الطريق',
+    description: 'أكمل مهمتك الأولى بنجاح',
+    title: 'المبادر',
+    target: 1,
+    unit: 'مهمة',
+    getProgress: (s) => s.completedCount,
+  },
+  {
+    id: 'ach-five-tasks',
+    name: 'انطلاقة قوية',
+    description: 'أنجز 5 مهام كاملة',
+    title: 'كاسر البدايات',
+    target: 5,
+    unit: 'مهام',
+    getProgress: (s) => s.completedCount,
+  },
+  {
+    id: 'ach-fifteen-tasks',
+    name: 'إصرار لا يتوقف',
+    description: 'أنجز 15 مهمة كاملة',
+    title: 'سيد المهام',
+    target: 15,
+    unit: 'مهمة',
+    getProgress: (s) => s.completedCount,
+  },
+  {
+    id: 'ach-time-60',
+    name: 'استثمار الوقت',
+    description: 'اقضِ 60 دقيقة فعلية في إنجاز المهام دون تضييعها',
+    title: 'خبير إدارة الوقت',
+    target: 60,
+    unit: 'دقيقة',
+    getProgress: (s) => s.totalMinutes,
+  },
+  {
+    id: 'ach-time-180',
+    name: 'ساعات من العطاء',
+    description: 'اقضِ 180 دقيقة فعلية في إنجاز المهام',
+    title: 'صانع التركيز',
+    target: 180,
+    unit: 'دقيقة',
+    getProgress: (s) => s.totalMinutes,
+  },
+  {
+    id: 'ach-points-100',
+    name: 'حصاد الجهد',
+    description: 'اجمع 100 نقطة إنجاز في محفظتك',
+    title: 'جامع النقاط',
+    target: 100,
+    unit: 'نقطة',
+    getProgress: (s) => s.walletPoints,
+  },
+  {
+    id: 'ach-bg-3',
+    name: 'تذوّق الجمال',
+    description: 'افتح 3 خلفيات مختلفة من المتجر',
+    title: 'الذوّاق',
+    target: 3,
+    unit: 'خلفيات',
+    getProgress: (s) => s.unlockedBgCount,
+  },
+  {
+    id: 'ach-hadith-1',
+    name: 'نور الكلمة',
+    description: 'أضف حديثاً شريفاً ومصدره من المتجر',
+    title: 'ناشر الحكمة',
+    target: 1,
+    unit: 'حديث',
+    getProgress: (s) => s.customHadithCount,
+  },
+  {
+    id: 'ach-mood-3',
+    name: 'تأمل ومشاعر',
+    description: 'سجّل حالتك المزاجية بعد 3 مهام مكتملة',
+    title: 'الواعي بذاته',
+    target: 3,
+    unit: 'مرات',
+    getProgress: (s) => s.moodsCount,
+  },
+  {
+    id: 'ach-level-5',
+    name: 'قمة التميز',
+    description: 'وصل إلى المستوى الخامس (5)',
+    title: 'الأسطورة',
+    target: 5,
+    unit: 'مستوى',
+    getProgress: (s) => s.currentLevel,
+  },
+];
+
+// جدول المستويات العشرة ونقاط الخبرة (XP) المطلوبة للوصول لكل مستوى
+const LEVELS = [
+  { level: 1, requiredXp: 10 },
+  { level: 2, requiredXp: 50 },
+  { level: 3, requiredXp: 100 },
+  { level: 4, requiredXp: 150 },
+  { level: 5, requiredXp: 200 },
+  { level: 6, requiredXp: 250 },
+  { level: 7, requiredXp: 300 },
+  { level: 8, requiredXp: 350 },
+  { level: 9, requiredXp: 400 },
+  { level: 10, requiredXp: 500 },
+];
+
+const BASE_MAX_TASKS = 3;
+// تكلفة فتح خانة مهمة إضافية فوق الحد الأساسي (3 مهام)
+const SLOT_PRICE = 10;
+// تكلفة إضافة حديث جديد مع مصدره في المتجر
+const HADITH_PRICE = 1;
+// مدة الهدية المجانية للخلفية: يوم كامل (24 ساعة بالمللي ثانية)
+const GIFT_DURATION_MS = 24 * 60 * 60 * 1000;
+
+const MOOD_SUGGESTIONS = ['سعيد جداً', 'متحمّس', 'مرتاح', 'متعب', 'حزين'];
+
+const INITIAL_HADITHS = [
+  {
+    id: 'hadith-1',
+    text: 'قِيمَةُ كُلِّ امْرِئٍ مَا يُحْسِنُهُ',
+    source: 'الإمام علي بن أبي طالب (عليه السلام) — نهج البلاغة، قصار الحكم: 81',
+    isCustom: false,
+  },
+  {
+    id: 'hadith-2',
+    text: 'طَلَبُ الْعِلْمِ فَرِيضَةٌ عَلَى كُلِّ مُسْلِمٍ، أَلَا إِنَّ اللَّهَ يُحِبُّ بُغَاةَ الْعِلْمِ',
+    source: 'النبي محمد (ﷺ) عن الإمام الصادق (عليه السلام) — الكافي، ج 1، ص 30',
+    isCustom: false,
+  },
+  {
+    id: 'hadith-3',
+    text: 'مَنْ تَعَلَّمَ الْعِلْمَ وَعَمِلَ بِهِ وَعَلَّمَ لِلَّهِ دُعِيَ فِي مَلَكُوتِ السَّمَاوَاتِ عَظِيمًا',
+    source: 'الإمام جعفر الصادق (عليه السلام) — الكافي، ج 1، ص 35',
+    isCustom: false,
+  },
+];
+
+const BACKGROUNDS = [
+  {
+    id: 'default',
+    name: 'الافتراضي الهادئ',
+    price: 0,
+    pageClass: 'bg-gradient-to-br from-slate-50 via-indigo-50/40 to-slate-100',
+    darkPageClass: 'bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950',
+    previewClass: 'bg-gradient-to-br from-slate-100 via-indigo-100 to-slate-200',
+    isDark: false,
+  },
+  {
+    id: 'sunset',
+    name: 'غروب دافئ',
+    price: 30,
+    pageClass: 'bg-gradient-to-br from-amber-50 via-orange-100/70 to-rose-100',
+    previewClass: 'bg-gradient-to-br from-amber-200 via-orange-200 to-rose-300',
+    isDark: false,
+  },
+  {
+    id: 'ocean',
+    name: 'نسيم المحيط',
+    price: 45,
+    pageClass: 'bg-gradient-to-br from-cyan-50 via-sky-100/80 to-blue-100',
+    previewClass: 'bg-gradient-to-br from-cyan-200 via-sky-300 to-blue-300',
+    isDark: false,
+  },
+  {
+    id: 'forest',
+    name: 'واحة خضراء',
+    price: 60,
+    pageClass: 'bg-gradient-to-br from-emerald-50 via-teal-100/70 to-green-100',
+    previewClass: 'bg-gradient-to-br from-emerald-200 via-teal-200 to-green-300',
+    isDark: false,
+  },
+  {
+    id: 'aurora',
+    name: 'الشفق القطبي',
+    price: 75,
+    pageClass: 'bg-gradient-to-br from-teal-50 via-cyan-100/70 to-indigo-100',
+    previewClass: 'bg-gradient-to-br from-teal-300 via-cyan-200 to-indigo-300',
+    isDark: false,
+  },
+  {
+    id: 'lavender',
+    name: 'حلم اللافندر',
+    price: 90,
+    pageClass: 'bg-gradient-to-br from-purple-50 via-fuchsia-100/70 to-indigo-100',
+    previewClass: 'bg-gradient-to-br from-purple-200 via-fuchsia-200 to-indigo-300',
+    isDark: false,
+  },
+  {
+    id: 'rose_gold',
+    name: 'وردي ذهبي',
+    price: 105,
+    pageClass: 'bg-gradient-to-br from-rose-50 via-pink-100/70 to-amber-100',
+    previewClass: 'bg-gradient-to-br from-rose-200 via-pink-200 to-amber-200',
+    isDark: false,
+  },
+  {
+    id: 'midnight',
+    name: 'سماء الليل',
+    price: 120,
+    pageClass: 'bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900',
+    previewClass: 'bg-gradient-to-br from-slate-800 via-indigo-900 to-slate-950',
+    isDark: true,
+  },
+  {
+    id: 'cherry',
+    name: 'أزهار الكرز',
+    price: 135,
+    pageClass: 'bg-gradient-to-br from-pink-100 via-rose-100 to-fuchsia-100',
+    previewClass: 'bg-gradient-to-br from-pink-300 via-rose-200 to-fuchsia-300',
+    isDark: false,
+  },
+  {
+    id: 'obsidian',
+    name: 'فخامة الليل',
+    price: 150,
+    pageClass: 'bg-gradient-to-br from-zinc-950 via-neutral-900 to-stone-900',
+    previewClass: 'bg-gradient-to-br from-zinc-900 via-neutral-800 to-stone-900',
+    isDark: true,
+  },
+];
+
+// ============================================================================
+// خطاف مخصّص (Custom Hook): useLocalStorage
+// ============================================================================
+function useLocalStorage(key, initialValue, onStorageError) {
+  const [value, setValue] = useState(() => {
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved !== null) {
+        return JSON.parse(saved);
+      }
+    } catch (error) {
+      console.warn(`تعذّرت قراءة (${key}):`, error);
+    }
+    return typeof initialValue === 'function' ? initialValue() : initialValue;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+      console.warn(`تعذّر حفظ (${key}):`, error);
+      if (onStorageError) {
+        onStorageError('تعذّر الحفظ في مساحة تخزين المتصفح.');
+      }
+    }
+  }, [key, value, onStorageError]);
+
+  return [value, setValue];
+}
+
+// ============================================================================
+// دوال مساعدة للوقت وحساب النقاط
+// ============================================================================
+function getLiveElapsedSeconds(task, nowMs) {
+  const base =
+    typeof task.accumulatedSeconds === 'number'
+      ? task.accumulatedSeconds
+      : typeof task.elapsedSeconds === 'number'
+      ? task.elapsedSeconds
+      : 0;
+  if (task.runningSince && !task.completed) {
+    const runningDelta = Math.max(0, Math.floor((nowMs - task.runningSince) / 1000));
+    return base + runningDelta;
+  }
+  return base;
+}
+
+function formatDuration(totalSeconds) {
+  const safe = Math.max(0, Math.floor(totalSeconds || 0));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function formatRemainingTime(expiresAt, nowMs) {
+  const diff = Math.max(0, expiresAt - nowMs);
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  if (hours > 0) return `${hours} س و${mins} د`;
+  return `${mins} دقيقة`;
+}
+
+function calculatePointsFromSeconds(task, totalSeconds) {
+  if (totalSeconds < 30) return 0;
+  return Math.max(1, Math.round(totalSeconds / 60));
+}
+
+// حساب نقاط الخبرة (1 XP لكل 5 دقائق إنجاز فعلية)
+function calculateXpFromPoints(earnedMinutes) {
+  return Math.floor(Math.max(0, Number(earnedMinutes) || 0) / 5);
+}
+
+// حساب المستوى الحالي والمستوى التالي ونسبة التقدم
+function getLevelProgress(xp) {
+  const safeXp = Math.max(0, Number(xp) || 0);
+  let currentLevel = 0;
+  let prevThreshold = 0;
+  let nextLevelObj = LEVELS[0];
+
+  for (let i = 0; i < LEVELS.length; i++) {
+    if (safeXp >= LEVELS[i].requiredXp) {
+      currentLevel = LEVELS[i].level;
+      prevThreshold = LEVELS[i].requiredXp;
+      nextLevelObj = LEVELS[i + 1] || null;
+    } else {
+      nextLevelObj = LEVELS[i];
+      break;
+    }
+  }
+
+  if (!nextLevelObj) {
+    return {
+      currentLevel,
+      nextLevel: null,
+      nextRequiredXp: LEVELS[LEVELS.length - 1].requiredXp,
+      remainingXp: 0,
+      progressPercent: 100,
+    };
+  }
+
+  const span = Math.max(1, nextLevelObj.requiredXp - prevThreshold);
+  const gainedInLevel = Math.max(0, safeXp - prevThreshold);
+  const progressPercent = Math.min(100, Math.round((gainedInLevel / span) * 100));
+
+  return {
+    currentLevel,
+    nextLevel: nextLevelObj.level,
+    nextRequiredXp: nextLevelObj.requiredXp,
+    remainingXp: Math.max(0, nextLevelObj.requiredXp - safeXp),
+    progressPercent,
+  };
+}
+
+const INITIAL_TASKS = [
+  {
+    id: 'task-1',
+    title: 'شغّل المؤقت لهذه المهمة لتجربة احتساب النقاط حسب الوقت الفعلي',
+    minutes: 25,
+    accumulatedSeconds: 0,
+    runningSince: null,
+    completed: false,
+    pointsClaimed: false,
+    earnedPoints: 0,
+    createdAt: Date.now(),
+    penalizedDays: 0,
+    mood: '',
+  },
+  {
+    id: 'task-2',
+    title: 'تحديث الصفحة للتأكد من حفظ المهام عبر useEffect',
+    minutes: 45,
+    accumulatedSeconds: 45 * 60,
+    runningSince: null,
+    completed: true,
+    pointsClaimed: true,
+    earnedPoints: 45,
+    earnedXp: 9,
+    mood: 'سعيد جداً',
+  },
+];
+
+const INITIAL_HISTORY = [
+  {
+    id: 'hist-initial-1',
+    taskId: 'task-2',
+    title: 'تحديث الصفحة للتأكد من حفظ المهام عبر useEffect',
+    elapsedSeconds: 45 * 60,
+    earnedPoints: 45,
+    earnedXp: 9,
+    mood: 'سعيد جداً',
+    completedAt: 'اليوم',
+  },
+];
+
+// ============================================================================
+// 0. واجهة الاستقبال الافتتاحية: حديث لآل محمد (ﷺ)
+// ============================================================================
+function HadithWelcome({
+  hadith,
+  hasMultiple,
+  onNextHadith,
+  onEnterApp,
+  isDarkMode,
+}) {
+  return (
+    <div
+      dir="rtl"
+      className={`flex min-h-screen items-center justify-center px-4 py-10 transition-colors ${
+        isDarkMode
+          ? 'bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 text-slate-100'
+          : 'bg-gradient-to-br from-emerald-50 via-teal-50 to-amber-50 text-slate-800'
+      }`}
+    >
+      <div
+        className={`w-full max-w-xl rounded-3xl border p-6 text-center shadow-2xl backdrop-blur-lg sm:p-10 ${
+          isDarkMode
+            ? 'border-emerald-400/25 bg-white/10'
+            : 'border-emerald-200 bg-white/85'
+        }`}
+      >
+        <div
+          className={`mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl ring-1 ${
+            isDarkMode
+              ? 'bg-amber-400/20 text-amber-300 ring-amber-300/30'
+              : 'bg-emerald-100 text-emerald-700 ring-emerald-200'
+          }`}
+        >
+          <BookOpen className="h-7 w-7" />
+        </div>
+
+        <p
+          className={`mb-2 text-xs font-semibold tracking-wide ${
+            isDarkMode ? 'text-emerald-300' : 'text-emerald-700'
+          }`}
+        >
+          من هدي آل محمد (ﷺ)
+        </p>
+        <h1
+          className={`mb-6 text-lg font-bold sm:text-xl ${
+            isDarkMode ? 'text-white' : 'text-slate-900'
+          }`}
+        >
+          ابدأ يومك ومهامك بحديثٍ شريف
+        </h1>
+
+        {hadith ? (
+          <blockquote
+            className={`mb-5 rounded-2xl border px-5 py-6 shadow-inner ${
+              isDarkMode
+                ? 'border-white/15 bg-slate-950/35'
+                : 'border-emerald-100 bg-emerald-50/70'
+            }`}
+          >
+            <p
+              className={`text-lg font-bold leading-relaxed sm:text-2xl ${
+                isDarkMode ? 'text-amber-100' : 'text-slate-900'
+              }`}
+            >
+              «{hadith.text}»
+            </p>
+            <footer
+              className={`mt-4 inline-block rounded-full px-3.5 py-1 text-xs font-medium ${
+                isDarkMode
+                  ? 'bg-emerald-500/20 text-emerald-200'
+                  : 'bg-emerald-100 text-emerald-800'
+              }`}
+            >
+              المصدر: {hadith.source}
+            </footer>
+          </blockquote>
+        ) : (
+          <div
+            className={`mb-5 rounded-2xl border px-5 py-6 text-sm ${
+              isDarkMode
+                ? 'border-white/15 bg-slate-950/35 text-slate-300'
+                : 'border-emerald-100 bg-emerald-50/60 text-slate-600'
+            }`}
+          >
+            لا توجد أحاديث محفوظة حالياً. يمكنك إضافة حديث أو استعادة الأحاديث الافتراضية من المتجر.
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {hasMultiple && (
+            <button
+              type="button"
+              onClick={onNextHadith}
+              className={`inline-flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-semibold transition ${
+                isDarkMode
+                  ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+              }`}
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>حديث آخر</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onEnterApp}
+            className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-300 active:scale-[0.98]"
+          >
+            <span>الدخول إلى المهام</span>
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 1. المكوّن الأول: TaskForm (مع إمكانية شراء خانات إضافية بالنقاط)
+// ============================================================================
+function TaskForm({
+  onAddTask,
+  taskCount,
+  maxTasks,
+  availablePoints,
+  onBuyExtraSlot,
+  isDarkMode,
+}) {
+  const [title, setTitle] = useState('');
+  const [minutes, setMinutes] = useState('45');
+  const isLimitReached = taskCount >= maxTasks;
+  const canBuySlot = availablePoints >= SLOT_PRICE;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (isLimitReached) return;
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    const parsedMinutes = Math.max(1, parseInt(minutes, 10) || 15);
+    onAddTask(trimmed, parsedMinutes);
+    setTitle('');
+    setMinutes('45');
+  };
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>
+          الحد المسموح للمهام (يمكن توسيعه بالنقاط)
+        </span>
+        <span
+          className={`rounded-full px-2.5 py-0.5 font-semibold ${
+            isLimitReached
+              ? 'bg-rose-100 text-rose-700'
+              : isDarkMode
+              ? 'bg-slate-800 text-slate-300'
+              : 'bg-slate-100 text-slate-600'
+          }`}
+        >
+          {taskCount} / {maxTasks} مهام
+        </span>
+      </div>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
+        <input
+          type="text"
+          value={title}
+          disabled={isLimitReached}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={
+            isLimitReached
+              ? `وصلت إلى الحد (${maxTasks} مهام) — افتح خانة إضافية أو احذف مهمة`
+              : 'أضف مهمة جديدة... (مثال: دراسة 45 دقيقة)'
+          }
+          aria-label="عنوان المهمة الجديدة"
+          className={`flex-1 rounded-xl border px-4 py-3 text-sm shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed ${
+            isDarkMode
+              ? 'border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-400 disabled:bg-slate-800/50 disabled:text-slate-500'
+              : 'border-slate-200 bg-white text-slate-800 placeholder-slate-400 disabled:bg-slate-100 disabled:text-slate-400'
+          }`}
+        />
+        <div className="flex gap-2">
+          <div className="relative flex items-center">
+            <Clock className="pointer-events-none absolute right-3 h-4 w-4 text-slate-400" />
+            <input
+              type="number"
+              min="1"
+              max="1440"
+              value={minutes}
+              disabled={isLimitReached}
+              onChange={(e) => setMinutes(e.target.value)}
+              aria-label="المدة المستهدفة بالدقائق"
+              title="المدة المستهدفة بالدقائق (تحصل على نقطة لكل دقيقة فعلية)"
+              className={`w-28 rounded-xl border py-3 pr-9 pl-10 text-sm font-medium shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed ${
+                isDarkMode
+                  ? 'border-slate-700 bg-slate-800 text-slate-100 disabled:bg-slate-800/50 disabled:text-slate-500'
+                  : 'border-slate-200 bg-white text-slate-800 disabled:bg-slate-100 disabled:text-slate-400'
+              }`}
+            />
+            <span className="pointer-events-none absolute left-3 text-xs text-slate-400">
+              د
+            </span>
+          </div>
+          <button
+            type="submit"
+            disabled={isLimitReached || !title.trim()}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-indigo-400/50 sm:flex-none"
+          >
+            <Plus className="h-4 w-4" />
+            <span>إضافة</span>
+          </button>
+        </div>
+      </form>
+
+      {isLimitReached && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+            isDarkMode
+              ? 'border-rose-500/30 bg-rose-950/40 text-rose-200'
+              : 'border-rose-200 bg-rose-50 text-rose-700'
+          }`}
+        >
+          <div className="flex items-center gap-2 font-medium">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>
+              وصلت للحد ({maxTasks} مهام). يمكنك فتح خانة إضافية مقابل {SLOT_PRICE} نقاط!
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={!canBuySlot}
+            onClick={onBuyExtraSlot}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition ${
+              canBuySlot
+                ? 'bg-amber-500 text-white shadow-sm hover:bg-amber-600'
+                : 'cursor-not-allowed bg-slate-300 text-slate-500'
+            }`}
+          >
+            <Unlock className="h-3.5 w-3.5" />
+            <span>
+              {canBuySlot
+                ? `فتح خانة (+1) بـ ${SLOT_PRICE} نقاط`
+                : `تحتاج ${SLOT_PRICE} نقاط`}
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// 2. المكوّن الثاني: FilterBar
+// ============================================================================
+function FilterBar({ currentFilter, onFilterChange, counts, isDarkMode }) {
+  const filters = [
+    { id: 'all', label: 'الكل', count: counts.all },
+    { id: 'active', label: 'قيد التنفيذ', count: counts.active },
+    { id: 'completed', label: 'المكتملة', count: counts.completed },
+  ];
+
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 border-b pb-4 ${
+        isDarkMode ? 'border-slate-700/70' : 'border-slate-100'
+      }`}
+    >
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="تصفية المهام">
+        {filters.map((filter) => {
+          const isActive = currentFilter === filter.id;
+          return (
+            <button
+              key={filter.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onFilterChange(filter.id)}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+                isActive
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : isDarkMode
+                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              <span>{filter.label}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                  isActive
+                    ? 'bg-indigo-500 text-white'
+                    : isDarkMode
+                    ? 'bg-slate-700 text-slate-200'
+                    : 'bg-white text-slate-600'
+                }`}
+              >
+                {filter.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <span className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+        {counts.active === 0 && counts.all > 0
+          ? 'أحسنت! أنجزت جميع المهام'
+          : `المتبقي: ${counts.active} من ${counts.all}`}
+      </span>
+    </div>
+  );
+}
+
+// ============================================================================
+// 3. المكوّن الثالث: TaskItem
+// ============================================================================
+function TaskItem({
+  task,
+  nowMs,
+  onToggleTimer,
+  onToggle,
+  onEdit,
+  onDelete,
+  onUpdateMood,
+  isDarkMode,
+}) {
+  const taskMinutes = Math.max(1, Number(task.minutes) || 15);
+  const liveSeconds = getLiveElapsedSeconds(task, nowMs);
+  const isRunning = Boolean(task.runningSince && !task.completed);
+  const earnedPoints = task.completed
+    ? typeof task.earnedPoints === 'number'
+      ? task.earnedPoints
+      : calculatePointsFromSeconds(task, liveSeconds)
+    : 0;
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [editText, setEditText] = useState(task.title);
+  const [editMinutes, setEditMinutes] = useState(String(taskMinutes));
+
+  const [isEditingMood, setIsEditingMood] = useState(false);
+  const [moodInput, setMoodInput] = useState(task.mood || '');
+
+  const handleToggleClick = () => {
+    const willComplete = !task.completed;
+    onToggle(task.id);
+    if (willComplete) {
+      setMoodInput(task.mood || '');
+      setIsEditingMood(true);
+    } else {
+      setIsEditingMood(false);
+    }
+  };
+
+  const handleSaveMood = (e) => {
+    if (e) e.preventDefault();
+    onUpdateMood(task.id, moodInput.trim());
+    setIsEditingMood(false);
+  };
+
+  const handleSave = () => {
+    const trimmed = editText.trim();
+    if (!trimmed) {
+      setEditText(task.title);
+      setEditMinutes(String(taskMinutes));
+      setIsEditing(false);
+      return;
+    }
+    const parsedMinutes = Math.max(1, parseInt(editMinutes, 10) || taskMinutes);
+    onEdit(task.id, trimmed, parsedMinutes);
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setEditText(task.title);
+    setEditMinutes(String(taskMinutes));
+    setIsEditing(false);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') handleSave();
+    else if (e.key === 'Escape') handleCancel();
+  };
+
+  return (
+    <li
+      className={`group flex flex-col gap-2.5 rounded-xl border p-3.5 shadow-sm backdrop-blur-sm transition ${
+        isRunning
+          ? isDarkMode
+            ? 'border-indigo-400 bg-slate-800/95 ring-2 ring-indigo-500/20'
+            : 'border-indigo-400 bg-white/90 ring-2 ring-indigo-500/15'
+          : isDarkMode
+          ? 'border-slate-700/80 bg-slate-800/80 hover:border-slate-600'
+          : 'border-white/70 bg-white/80 hover:border-indigo-200 hover:bg-white/95 hover:shadow'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        {isEditing ? (
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+              onKeyDown={handleKeyDown}
+              autoFocus
+              aria-label="تعديل نص المهمة"
+              className={`min-w-[160px] flex-1 rounded-lg border px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                isDarkMode
+                  ? 'border-indigo-400 bg-slate-900 text-slate-100'
+                  : 'border-indigo-400 bg-indigo-50/40 text-slate-800'
+              }`}
+            />
+            <input
+              type="number"
+              min="1"
+              max="1440"
+              value={editMinutes}
+              onChange={(e) => setEditMinutes(e.target.value)}
+              onKeyDown={handleKeyDown}
+              aria-label="تعديل المدة المستهدفة بالدقائق"
+              className={`w-20 rounded-lg border px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                isDarkMode
+                  ? 'border-indigo-400 bg-slate-900 text-slate-100'
+                  : 'border-indigo-400 bg-indigo-50/40 text-slate-800'
+              }`}
+            />
+            <button
+              type="button"
+              onClick={handleSave}
+              title="حفظ التعديل"
+              aria-label="حفظ التعديل"
+              className="rounded-lg bg-emerald-600 p-2 text-white transition hover:bg-emerald-700"
+            >
+              <Check className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleCancel}
+              title="إلغاء التعديل"
+              aria-label="إلغاء التعديل"
+              className="rounded-lg bg-slate-200 p-2 text-slate-700 transition hover:bg-slate-300"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <button
+                type="button"
+                onClick={handleToggleClick}
+                aria-label={
+                  task.completed ? 'تحديد كغير مكتملة' : 'تحديد كمكتملة'
+                }
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                  task.completed
+                    ? 'border-emerald-500 bg-emerald-500 text-white'
+                    : isDarkMode
+                    ? 'border-slate-500 bg-slate-900 text-transparent hover:border-indigo-400'
+                    : 'border-slate-300 bg-white text-transparent hover:border-indigo-500'
+                }`}
+              >
+                <Check className="h-3.5 w-3.5 stroke-[3]" />
+              </button>
+
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <span
+                  onClick={handleToggleClick}
+                  className={`cursor-pointer select-none break-words text-sm transition ${
+                    task.completed
+                      ? isDarkMode
+                        ? 'text-slate-500 line-through'
+                        : 'text-slate-400 line-through'
+                      : isDarkMode
+                      ? 'font-medium text-slate-100'
+                      : 'font-medium text-slate-700'
+                  }`}
+                >
+                  {task.title}
+                </span>
+
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                    task.completed
+                      ? 'bg-amber-100 text-amber-800'
+                      : isRunning
+                      ? 'bg-indigo-100 text-indigo-700'
+                      : isDarkMode
+                      ? 'bg-slate-700 text-slate-200'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  <Clock className="h-3 w-3" />
+                  <span dir="ltr">
+                    {formatDuration(liveSeconds)} / {taskMinutes}m
+                  </span>
+                  <span>•</span>
+                  <span>
+                    {task.completed
+                      ? `+${earnedPoints} نقطة • +${
+                          typeof task.earnedXp === 'number'
+                            ? task.earnedXp
+                            : calculateXpFromPoints(earnedPoints)
+                        } XP`
+                      : liveSeconds >= 30
+                      ? `الآن: +${calculatePointsFromSeconds(task, liveSeconds)} نقطة • +${calculateXpFromPoints(calculatePointsFromSeconds(task, liveSeconds))} XP`
+                      : `1 نقطة/دقيقة (بلا حد أقصى)`}
+                  </span>
+                </span>
+
+                {!task.completed && (
+                  (() => {
+                    const pDays = Number(task.penalizedDays) || 0;
+                    const createdAt = Number(task.createdAt) || nowMs;
+                    const nextDeadline = createdAt + (pDays + 1) * DAY_MS;
+                    if (pDays > 0) {
+                      const nextPenalty = (pDays + 1) * taskMinutes;
+                      return (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                          <AlertTriangle className="h-3 w-3" />
+                          متأخرة ({pDays} يوم) • العقوبة القادمة: -{nextPenalty}
+                        </span>
+                      );
+                    }
+                    return (
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${
+                          isDarkMode
+                            ? 'bg-slate-700/70 text-slate-300'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        مهلة: {formatRemainingTime(nextDeadline, nowMs)}
+                      </span>
+                    );
+                  })()
+                )}
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              {!task.completed && (
+                <button
+                  type="button"
+                  onClick={() => onToggleTimer(task.id)}
+                  title={isRunning ? 'إيقاف المؤقت' : 'بدء تتبع الوقت'}
+                  aria-label={isRunning ? 'إيقاف المؤقت' : 'بدء تتبع الوقت'}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                    isRunning
+                      ? 'bg-rose-100 text-rose-700 hover:bg-rose-200'
+                      : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                  }`}
+                >
+                  {isRunning ? (
+                    <>
+                      <Pause className="h-3.5 w-3.5" />
+                      <span>إيقاف</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5" />
+                      <span>ابدأ</span>
+                    </>
+                  )}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setEditText(task.title);
+                  setEditMinutes(String(taskMinutes));
+                  setIsEditing(true);
+                }}
+                title="تعديل المهمة"
+                aria-label="تعديل المهمة"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onDelete(task.id)}
+                title="حذف المهمة"
+                aria-label="حذف المهمة"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {task.completed && !isEditing && (
+        <div
+          className={`mr-9 border-t pt-2 ${
+            isDarkMode ? 'border-slate-700' : 'border-slate-100'
+          }`}
+        >
+          {isEditingMood ? (
+            <form onSubmit={handleSaveMood} className="space-y-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium text-slate-400">
+                  كيف كان شعورك بعد الإنجاز؟
+                </span>
+                {MOOD_SUGGESTIONS.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => setMoodInput(suggestion)}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] transition ${
+                      moodInput === suggestion
+                        ? 'bg-indigo-600 text-white'
+                        : isDarkMode
+                        ? 'bg-slate-700 text-slate-200 hover:bg-slate-600'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={moodInput}
+                  onChange={(e) => setMoodInput(e.target.value)}
+                  placeholder="اكتب حالتك المزاجية (مثلاً: سعيد جداً، متعب، حزين...)"
+                  aria-label="الحالة المزاجية بعد إكمال المهمة"
+                  className={`flex-1 rounded-lg border px-3 py-1.5 text-xs focus:border-indigo-400 focus:outline-none ${
+                    isDarkMode
+                      ? 'border-slate-600 bg-slate-900 text-slate-100 placeholder-slate-400'
+                      : 'border-indigo-200 bg-indigo-50/30 text-slate-800 placeholder-slate-400'
+                  }`}
+                />
+                <button
+                  type="submit"
+                  className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                >
+                  حفظ المزاج
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingMood(false)}
+                  className="rounded-lg bg-slate-200 px-2.5 py-1.5 text-xs text-slate-700 transition hover:bg-slate-300"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {task.mood ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                  <Smile className="h-3.5 w-3.5" />
+                  <span>المزاج: {task.mood}</span>
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-400">
+                  لم تُسجّل حالتك المزاجية لهذه المهمة بعد
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMoodInput(task.mood || '');
+                  setIsEditingMood(true);
+                }}
+                className="text-[11px] font-medium text-indigo-500 transition hover:text-indigo-400 hover:underline"
+              >
+                {task.mood ? 'تعديل المزاج' : '+ أضف مزاجك'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+// ============================================================================
+// 4. المكوّن الرابع: StoreView (المتجر: الأحاديث + الخانات الإضافية + الهدايا + الخلفيات)
+// ============================================================================
+function StoreView({
+  backgrounds,
+  unlockedIds,
+  activeId,
+  availablePoints,
+  hadiths,
+  freeGiftCredits,
+  trialBackground,
+  nowMs,
+  maxTasks,
+  onBuy,
+  onSelect,
+  onUseGift,
+  onBuyExtraSlot,
+  onAddHadith,
+  onDeleteHadith,
+  onRestoreHadiths,
+  isDarkMode,
+}) {
+  const [hadithText, setHadithText] = useState('');
+  const [hadithSource, setHadithSource] = useState('');
+  const canAffordHadith = availablePoints >= HADITH_PRICE;
+  const canAffordSlot = availablePoints >= SLOT_PRICE;
+
+  const handleHadithSubmit = (e) => {
+    e.preventDefault();
+    if (!canAffordHadith) return;
+    const text = hadithText.trim();
+    const source = hadithSource.trim();
+    if (!text || !source) return;
+    onAddHadith(text, source);
+    setHadithText('');
+    setHadithSource('');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
+          isDarkMode ? 'border-slate-700' : 'border-slate-100'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <Palette className="h-5 w-5 text-indigo-500" />
+          <div>
+            <h2 className="text-sm font-bold">المتجر</h2>
+            <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              اشترِ خلفيات، وسّع حد المهام، أو أضف حديثاً شريفاً
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {freeGiftCredits > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-pink-100 px-3 py-1 text-xs font-semibold text-pink-800">
+              <Gift className="h-3.5 w-3.5" />
+              {freeGiftCredits} هدية خلفية (يوم)
+            </span>
+          )}
+          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+            المتاح: {availablePoints} نقطة
+          </span>
+        </div>
+      </div>
+
+      {/* قسم توسيع حد المهام بالنقاط */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${
+          isDarkMode
+            ? 'border-indigo-500/30 bg-indigo-950/30'
+            : 'border-indigo-200 bg-indigo-50/50'
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <Unlock className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold">
+              زيادة الحد الأقصى للمهام ({SLOT_PRICE} نقاط)
+            </h3>
+            <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              حدك الحالي: {maxTasks} مهام — ادفع {SLOT_PRICE} نقاط لفتح خانة إضافية دائمة
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={!canAffordSlot}
+          onClick={onBuyExtraSlot}
+          className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            canAffordSlot
+              ? 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700'
+              : 'cursor-not-allowed bg-slate-300 text-slate-500'
+          }`}
+        >
+          {canAffordSlot
+            ? `شراء خانة +1 (${SLOT_PRICE} نقاط)`
+            : `ينقصك ${SLOT_PRICE - availablePoints} نقطة`}
+        </button>
+      </div>
+
+      {/* قسم إضافة حديث شريف ومصدره مقابل نقطة واحدة */}
+      <div
+        className={`space-y-3 rounded-2xl border p-4 ${
+          isDarkMode
+            ? 'border-emerald-500/30 bg-emerald-950/30'
+            : 'border-emerald-200 bg-emerald-50/60'
+        }`}
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
+            <BookOpen className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold">
+              إضافة حديث لآل محمد (ﷺ) — ({HADITH_PRICE} نقطة)
+            </h3>
+            <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              اكتب نص الحديث ومصدره ليظهر في الواجهة الافتتاحية، ويمكنك حذف أي حديث
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleHadithSubmit} className="space-y-2.5">
+          <textarea
+            rows={2}
+            value={hadithText}
+            onChange={(e) => setHadithText(e.target.value)}
+            placeholder="نص الحديث الشريف..."
+            aria-label="نص الحديث الشريف"
+            className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${
+              isDarkMode
+                ? 'border-emerald-500/30 bg-slate-900 text-slate-100 placeholder-slate-400'
+                : 'border-emerald-200 bg-white text-slate-800 placeholder-slate-400'
+            }`}
+          />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={hadithSource}
+              onChange={(e) => setHadithSource(e.target.value)}
+              placeholder="مصدر الحديث (مثال: الكافي، نهج البلاغة، بحار الأنوار، تحف العقول...)"
+              aria-label="مصدر الحديث"
+              className={`flex-1 rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${
+                isDarkMode
+                  ? 'border-emerald-500/30 bg-slate-900 text-slate-100 placeholder-slate-400'
+                  : 'border-emerald-200 bg-white text-slate-800 placeholder-slate-400'
+              }`}
+            />
+            <button
+              type="submit"
+              disabled={
+                !canAffordHadith || !hadithText.trim() || !hadithSource.trim()
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-emerald-400/50"
+            >
+              <Plus className="h-4 w-4" />
+              <span>
+                {canAffordHadith
+                  ? `إضافة الحديث (${HADITH_PRICE} نقطة)`
+                  : 'تحتاج نقطة واحدة'}
+              </span>
+            </button>
+          </div>
+        </form>
+
+        {/* عرض جميع الأحاديث مع زر الحذف وزر استعادة الافتراضية */}
+        <div className="space-y-1.5 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-[11px] font-bold ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+              الأحاديث المحفوظة ({hadiths.length}):
+            </p>
+            <button
+              type="button"
+              onClick={onRestoreHadiths}
+              className="text-[11px] font-semibold text-emerald-600 hover:underline"
+            >
+              استعادة الأحاديث الافتراضية
+            </button>
+          </div>
+          {hadiths.length === 0 ? (
+            <p className="text-xs text-slate-400">
+              لا توجد أحاديث محفوظة حالياً.
+            </p>
+          ) : (
+            <ul className="space-y-1.5">
+              {hadiths.map((h) => (
+                <li
+                  key={h.id}
+                  className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                    isDarkMode
+                      ? 'border-slate-700 bg-slate-900/80'
+                      : 'border-emerald-100 bg-white/90'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">«{h.text}»</p>
+                    <p
+                      className={`mt-0.5 text-[11px] ${
+                        isDarkMode ? 'text-emerald-400' : 'text-emerald-700'
+                      }`}
+                    >
+                      المصدر: {h.source}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteHadith(h.id)}
+                    title="حذف الحديث"
+                    aria-label="حذف الحديث"
+                    className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {/* خلفيات المتجر */}
+      <div className="space-y-2.5">
+        <h3 className={`text-xs font-bold ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+          خلفيات المتجر
+        </h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {backgrounds.map((bg) => {
+            const isUnlocked = unlockedIds.includes(bg.id);
+            const isTrial =
+              trialBackground &&
+              trialBackground.id === bg.id &&
+              trialBackground.expiresAt > nowMs;
+            const isActive = activeId === bg.id;
+            const canAfford = availablePoints >= bg.price;
+
+            return (
+              <div
+                key={bg.id}
+                className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 transition ${
+                  isActive
+                    ? isDarkMode
+                      ? 'border-indigo-400 bg-indigo-950/40 ring-2 ring-indigo-500/30'
+                      : 'border-indigo-500 bg-indigo-50/30 ring-2 ring-indigo-500/20'
+                    : isDarkMode
+                    ? 'border-slate-700 bg-slate-800/80 hover:border-slate-600'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div
+                  className={`relative h-20 w-full overflow-hidden rounded-lg border border-slate-200/30 ${bg.previewClass}`}
+                >
+                  {isActive && (
+                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow">
+                      <Check className="h-3 w-3" />
+                      {isTrial ? 'هدية مفعّلة' : 'مفعّلة'}
+                    </span>
+                  )}
+                  {!isUnlocked && !isTrial && (
+                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-slate-900/70 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      <Lock className="h-3 w-3" />
+                      مقفلة
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-semibold">{bg.name}</h4>
+                      <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                        {isTrial
+                          ? `هدية مجانية • متبقي ${formatRemainingTime(
+                              trialBackground.expiresAt,
+                              nowMs
+                            )}`
+                          : bg.price === 0
+                          ? 'مجانية'
+                          : `${bg.price} نقطة`}
+                      </p>
+                    </div>
+
+                    {isActive ? (
+                      <span className="rounded-lg bg-indigo-100 px-3 py-1.5 text-xs font-semibold text-indigo-700">
+                        قيد الاستخدام
+                      </span>
+                    ) : isUnlocked || isTrial ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelect(bg.id)}
+                        className="rounded-lg bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-900"
+                      >
+                        تطبيق
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!canAfford}
+                        onClick={() => onBuy(bg)}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                          canAfford
+                            ? 'bg-amber-500 text-white shadow-sm hover:bg-amber-600'
+                            : 'cursor-not-allowed bg-slate-200 text-slate-500'
+                        }`}
+                      >
+                        {canAfford
+                          ? `شراء (${bg.price})`
+                          : `ينقصك ${bg.price - availablePoints}`}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* زر استخدام الهدية المجانية لمدة يوم للخلفيات المقفلة */}
+                  {!isUnlocked && !isTrial && freeGiftCredits > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onUseGift(bg)}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-l from-pink-500 to-rose-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:from-pink-600 hover:to-rose-600"
+                    >
+                      <Gift className="h-3.5 w-3.5" />
+                      <span>تجربة مجانية ليوم واحد (هدية)</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 5. المكوّن الخامس: HistoryView
+// ============================================================================
+function HistoryView({ history, onClearHistory, isDarkMode }) {
+  return (
+    <div className="space-y-4">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
+          isDarkMode ? 'border-slate-700' : 'border-slate-100'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <History className="h-5 w-5 text-indigo-500" />
+          <div>
+            <h2 className="text-sm font-bold">سجل الإنجازات والمزاج</h2>
+            <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              يحتفظ بسجل مهامك المنجزة ومزاجك حتى بعد حذفها من القائمة
+            </p>
+          </div>
+        </div>
+        {history.length > 0 && (
+          <button
+            type="button"
+            onClick={onClearHistory}
+            className="text-xs font-medium text-rose-500 hover:underline"
+          >
+            مسح السجل
+          </button>
+        )}
+      </div>
+
+      {history.length === 0 ? (
+        <div
+          className={`rounded-xl border border-dashed py-10 text-center ${
+            isDarkMode
+              ? 'border-slate-700 bg-slate-800/50'
+              : 'border-slate-200 bg-slate-50/70'
+          }`}
+        >
+          <History className="mx-auto mb-2 h-9 w-9 text-slate-400" />
+          <p className="text-sm text-slate-400">
+            لا توجد إنجازات مسجّلة بعد. أكمل مهمتك الأولى ليظهر سجلها هنا!
+          </p>
+        </div>
+      ) : (
+        <ul className="space-y-2.5">
+          {history.map((item) => (
+            <li
+              key={item.id}
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5 shadow-sm ${
+                isDarkMode
+                  ? 'border-slate-700 bg-slate-800/80'
+                  : 'border-slate-200 bg-white/85'
+              }`}
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="truncate text-sm font-semibold">{item.title}</p>
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
+                    +{item.earnedPoints} نقطة
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 font-semibold text-purple-800">
+                    +{typeof item.earnedXp === 'number' ? item.earnedXp : calculateXpFromPoints(item.earnedPoints)} XP
+                  </span>
+                  <span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>
+                    الوقت: {formatDuration(item.elapsedSeconds)}
+                  </span>
+                  {item.mood && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
+                      <Smile className="h-3 w-3" />
+                      {item.mood}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                {item.completedAt}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// 6. المكوّن السادس: AchievementsView (عرض الإنجازات العشرة والألقاب)
+// ============================================================================
+function AchievementsView({
+  achievements,
+  stats,
+  unlockedAchIds,
+  activeTitle,
+  onSelectTitle,
+  isDarkMode,
+}) {
+  const unlockedCount = achievements.filter(
+    (ach) =>
+      unlockedAchIds.includes(ach.id) || ach.getProgress(stats) >= ach.target
+  ).length;
+
+  return (
+    <div className="space-y-4">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
+          isDarkMode ? 'border-slate-700' : 'border-slate-100'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <Medal className="h-5 w-5 text-amber-500" />
+          <div>
+            <h2 className="text-sm font-bold">الإنجازات والألقاب (10)</h2>
+            <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              أنجز التحديات لفتح الألقاب وتفعيلها بجانب اسم التطبيق
+            </p>
+          </div>
+        </div>
+        <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+          المفتوح: {unlockedCount} / {achievements.length}
+        </span>
+      </div>
+
+      {activeTitle && (
+        <div
+          className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs ${
+            isDarkMode
+              ? 'border-amber-500/30 bg-amber-950/30 text-amber-200'
+              : 'border-amber-200 bg-amber-50 text-amber-900'
+          }`}
+        >
+          <span>
+            اللقب المفعّل حالياً: <strong>{activeTitle}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => onSelectTitle('')}
+            className="text-[11px] font-medium underline opacity-80 hover:opacity-100"
+          >
+            إزالة اللقب
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {achievements.map((ach) => {
+          const isPersisted = unlockedAchIds.includes(ach.id);
+          const current = isPersisted
+            ? ach.target
+            : Math.min(ach.target, ach.getProgress(stats));
+          const isUnlocked = isPersisted || current >= ach.target;
+          const percent = isUnlocked
+            ? 100
+            : Math.min(100, Math.round((current / ach.target) * 100));
+          const isEquipped = activeTitle === ach.title;
+
+          return (
+            <div
+              key={ach.id}
+              className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 transition ${
+                isUnlocked
+                  ? isDarkMode
+                    ? 'border-amber-400/40 bg-slate-800/90'
+                    : 'border-amber-300 bg-amber-50/40 shadow-sm'
+                  : isDarkMode
+                  ? 'border-slate-700/70 bg-slate-800/40 opacity-80'
+                  : 'border-slate-200 bg-slate-50/70 opacity-85'
+              }`}
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold">{ach.name}</h3>
+                    <p
+                      className={`text-xs ${
+                        isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                      }`}
+                    >
+                      {ach.description}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      isUnlocked
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : isDarkMode
+                        ? 'bg-slate-700 text-slate-300'
+                        : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {isUnlocked ? 'مفتوح' : 'مقفل'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-indigo-500">
+                    اللقب: {ach.title}
+                  </span>
+                  <span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>
+                    {current} / {ach.target} {ach.unit}
+                  </span>
+                </div>
+
+                <div
+                  className={`h-1.5 w-full overflow-hidden rounded-full ${
+                    isDarkMode ? 'bg-slate-700' : 'bg-slate-200'
+                  }`}
+                >
+                  <div
+                    style={{ width: `${percent}%` }}
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      isUnlocked ? 'bg-amber-500' : 'bg-indigo-500'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              {isUnlocked && (
+                <button
+                  type="button"
+                  onClick={() => onSelectTitle(ach.title)}
+                  disabled={isEquipped}
+                  className={`w-full rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    isEquipped
+                      ? 'bg-indigo-600 text-white'
+                      : isDarkMode
+                      ? 'bg-slate-700 text-slate-100 hover:bg-slate-600'
+                      : 'bg-white text-slate-800 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {isEquipped ? 'اللقب مفعّل حالياً' : `تفعيل لقب «${ach.title}»`}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 7. المكوّن الرئيسي: App
+// ============================================================================
+function App() {
+  const [storageError, setStorageError] = useState('');
+
+  const [tasks, setTasks] = useLocalStorage(
+    STORAGE_KEY,
+    INITIAL_TASKS,
+    setStorageError
+  );
+  const [bgStore, setBgStore] = useLocalStorage(
+    BG_STORAGE_KEY,
+    { unlockedIds: ['default'], activeId: 'default' },
+    setStorageError
+  );
+  const [walletPoints, setWalletPoints] = useLocalStorage(
+    WALLET_STORAGE_KEY,
+    45,
+    setStorageError
+  );
+  const [completedHistory, setCompletedHistory] = useLocalStorage(
+    HISTORY_STORAGE_KEY,
+    INITIAL_HISTORY,
+    setStorageError
+  );
+  const [hadiths, setHadiths] = useLocalStorage(
+    HADITHS_STORAGE_KEY,
+    INITIAL_HADITHS,
+    setStorageError
+  );
+  const [hadithSpentPoints, setHadithSpentPoints] = useLocalStorage(
+    HADITH_SPENT_KEY,
+    0,
+    setStorageError
+  );
+  // خانات المهام الإضافية المشتراة بالنقاط
+  const [extraTaskSlots, setExtraTaskSlots] = useLocalStorage(
+    EXTRA_SLOTS_KEY,
+    0,
+    setStorageError
+  );
+  // رصيد الهدايا المجانية + الخلفية المفعّلة كهدية لمدة 24 ساعة
+  const [giftState, setGiftState] = useLocalStorage(
+    GIFT_STORAGE_KEY,
+    { credits: 0, trialBg: null },
+    setStorageError
+  );
+  // الوضع الليلي والوضع النهاري ('light' | 'dark')
+  const [themeMode, setThemeMode] = useLocalStorage(
+    THEME_STORAGE_KEY,
+    'light',
+    setStorageError
+  );
+  // نقاط الخبرة (XP) المحفوظة للمستخدم (تبدأ بـ 9 XP من المهمة الافتراضية المكتملة)
+  const [xp, setXp] = useLocalStorage(XP_STORAGE_KEY, 9, setStorageError);
+  // اللقب المفعّل الذي اختاره المستخدم من إنجازاته المفتوحة
+  const [activeTitle, setActiveTitle] = useLocalStorage(
+    ACTIVE_TITLE_KEY,
+    'المبادر',
+    setStorageError
+  );
+  // إجمالي النقاط المخصومة بسبب عدم إكمال المهام خلال 24 ساعة
+  const [penaltyPoints, setPenaltyPoints] = useLocalStorage(
+    PENALTY_STORAGE_KEY,
+    0,
+    setStorageError
+  );
+  const [penaltyNotice, setPenaltyNotice] = useState('');
+  // إحصائيات دائمة لا تتأثر بمسح سجل الإنجازات
+  const [lifetimeStats, setLifetimeStats] = useLocalStorage(
+    LIFETIME_STATS_KEY,
+    { completedCount: 1, totalMinutes: 45, moodsCount: 1 },
+    setStorageError
+  );
+  // قائمة معرّفات الإنجازات المفتوحة بشكل دائم
+  const [unlockedAchIds, setUnlockedAchIds] = useLocalStorage(
+    UNLOCKED_ACH_KEY,
+    ['ach-first-task'],
+    setStorageError
+  );
+
+  const [showWelcome, setShowWelcome] = useState(true);
+  const [showBackupModal, setShowBackupModal] = useState(false);
+  const [backupText, setBackupText] = useState('');
+  const [backupStatus, setBackupStatus] = useState('');
+  const [currentHadithIdx, setCurrentHadithIdx] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [activeTab, setActiveTab] = useState('tasks');
+  const [filter, setFilter] = useState('all');
+  const [storeNotice, setStoreNotice] = useState('');
+  const [lastDeletedTask, setLastDeletedTask] = useState(null);
+
+  const isDarkMode = themeMode === 'dark';
+  const levelInfo = getLevelProgress(xp);
+  // كل مستوى جديد يضيف خانة مهمة إضافية تلقائياً فوق الحد الأساسي
+  const maxTasks =
+    BASE_MAX_TASKS + (Number(extraTaskSlots) || 0) + levelInfo.currentLevel;
+  const hasRunningTask = tasks.some((t) => Boolean(t.runningSince && !t.completed));
+
+  // تحديث الوقت الحقيقي للمؤقت وفحص انتهاء مدة الهدية المجانية
+  useEffect(() => {
+    const interval = setInterval(
+      () => setNowMs(Date.now()),
+      hasRunningTask ? 1000 : 30000
+    );
+    return () => clearInterval(interval);
+  }, [hasRunningTask]);
+
+  // فحص العقوبات اليومية المتصاعدة للمهام غير المكتملة (اليوم 1 = M، اليوم 2 = 2M، اليوم 3 = 3M...)
+  useEffect(() => {
+    let newlyDeducted = 0;
+    let needsTaskUpdate = false;
+
+    const updatedTasks = tasks.map((task) => {
+      if (task.completed) return task;
+      if (typeof task.createdAt !== 'number') {
+        needsTaskUpdate = true;
+        return { ...task, createdAt: nowMs, penalizedDays: 0 };
+      }
+
+      const daysElapsed = Math.floor((nowMs - task.createdAt) / DAY_MS);
+      const alreadyPenalized = Number(task.penalizedDays) || 0;
+
+      if (daysElapsed > alreadyPenalized) {
+        needsTaskUpdate = true;
+        const taskMinutes = Math.max(1, Number(task.minutes) || 15);
+        for (let d = alreadyPenalized + 1; d <= daysElapsed; d++) {
+          newlyDeducted += d * taskMinutes;
+        }
+        return { ...task, penalizedDays: daysElapsed };
+      }
+      return task;
+    });
+
+    if (needsTaskUpdate) {
+      setTasks(updatedTasks);
+    }
+    if (newlyDeducted > 0) {
+      setPenaltyPoints((prev) => (Number(prev) || 0) + newlyDeducted);
+      setPenaltyNotice(
+        `عقوبة تأخير! تم خصم ${newlyDeducted} نقطة لعدم إكمال مهام خلال المهلة (24 ساعة).`
+      );
+    }
+  }, [nowMs, tasks, setTasks, setPenaltyPoints]);
+
+  // التحقق من انتهاء صلاحية الخلفية الهدية بعد مرور 24 ساعة
+  useEffect(() => {
+    if (giftState.trialBg && giftState.trialBg.expiresAt <= nowMs) {
+      const expiredId = giftState.trialBg.id;
+      setGiftState((prev) => ({ ...prev, trialBg: null }));
+      if (
+        bgStore.activeId === expiredId &&
+        !bgStore.unlockedIds.includes(expiredId)
+      ) {
+        setBgStore((prev) => ({ ...prev, activeId: 'default' }));
+      }
+    }
+  }, [nowMs, giftState.trialBg, bgStore.activeId, bgStore.unlockedIds, setGiftState, setBgStore]);
+
+  useEffect(() => {
+    if (!storeNotice) return;
+    const timer = setTimeout(() => setStoreNotice(''), 3500);
+    return () => clearTimeout(timer);
+  }, [storeNotice]);
+
+  useEffect(() => {
+    if (!lastDeletedTask) return;
+    const timer = setTimeout(() => setLastDeletedTask(null), 5000);
+    return () => clearTimeout(timer);
+  }, [lastDeletedTask]);
+
+  // --- حساب الرصيد المتاح ---
+  const storeSpentPoints = bgStore.unlockedIds.reduce((sum, id) => {
+    const found = BACKGROUNDS.find((bg) => bg.id === id);
+    return sum + (found ? found.price : 0);
+  }, 0);
+  const slotsSpentPoints = (Number(extraTaskSlots) || 0) * SLOT_PRICE;
+  const spentPoints =
+    storeSpentPoints + (Number(hadithSpentPoints) || 0) + slotsSpentPoints;
+  const totalPenalties = Number(penaltyPoints) || 0;
+  const availablePoints = Math.max(0, walletPoints - spentPoints - totalPenalties);
+
+  // --- دوال إدارة المهام ---
+  const handleAddTask = (title, minutes) => {
+    setTasks((prevTasks) => {
+      if (prevTasks.length >= maxTasks) return prevTasks;
+      const newTask = {
+        id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        minutes,
+        accumulatedSeconds: 0,
+        runningSince: null,
+        completed: false,
+        pointsClaimed: false,
+        earnedPoints: 0,
+        createdAt: Date.now(),
+        penalizedDays: 0,
+        mood: '',
+      };
+      return [newTask, ...prevTasks];
+    });
+  };
+
+  // شراء خانة مهمة إضافية فوق الحد الأساسي مقابل 10 نقاط
+  const handleBuyExtraSlot = () => {
+    if (availablePoints < SLOT_PRICE) return;
+    setExtraTaskSlots((prev) => (Number(prev) || 0) + 1);
+    setStoreNotice(`تمت إضافة خانة مهمة جديدة! الحد الآن: ${maxTasks + 1} مهام.`);
+  };
+
+  const handleToggleTimer = (id) => {
+    const now = Date.now();
+    setNowMs(now);
+    setTasks((prevTasks) =>
+      prevTasks.map((task) => {
+        if (task.id === id) {
+          if (task.runningSince) {
+            return {
+              ...task,
+              accumulatedSeconds: getLiveElapsedSeconds(task, now),
+              runningSince: null,
+            };
+          }
+          return {
+            ...task,
+            accumulatedSeconds: getLiveElapsedSeconds(task, now),
+            runningSince: now,
+          };
+        }
+        if (task.runningSince) {
+          return {
+            ...task,
+            accumulatedSeconds: getLiveElapsedSeconds(task, now),
+            runningSince: null,
+          };
+        }
+        return task;
+      })
+    );
+  };
+
+  const ALL_BACKUP_KEYS = [
+    STORAGE_KEY,
+    BG_STORAGE_KEY,
+    WALLET_STORAGE_KEY,
+    HISTORY_STORAGE_KEY,
+    HADITHS_STORAGE_KEY,
+    HADITH_SPENT_KEY,
+    EXTRA_SLOTS_KEY,
+    GIFT_STORAGE_KEY,
+    THEME_STORAGE_KEY,
+    XP_STORAGE_KEY,
+    ACTIVE_TITLE_KEY,
+    PENALTY_STORAGE_KEY,
+    LIFETIME_STATS_KEY,
+    UNLOCKED_ACH_KEY,
+  ];
+
+  const handleOpenBackup = () => {
+    try {
+      const snapshot = {};
+      for (const k of ALL_BACKUP_KEYS) {
+        const raw = localStorage.getItem(k);
+        if (raw !== null) snapshot[k] = JSON.parse(raw);
+      }
+      setBackupText(JSON.stringify(snapshot, null, 2));
+      setBackupStatus('');
+      setShowBackupModal(true);
+    } catch (err) {
+      setBackupStatus('تعذر قراءة بيانات النسخ الاحتياطي.');
+      setShowBackupModal(true);
+    }
+  };
+
+  const handleCopyBackup = async () => {
+    try {
+      await navigator.clipboard.writeText(backupText);
+      setBackupStatus('تم نسخ رمز التقدم بنجاح! احتفظ به في مكان آمن.');
+    } catch {
+      setBackupStatus('حدّد النص أعلاه وانسخه يدوياً.');
+    }
+  };
+
+  const handleRestoreBackup = () => {
+    try {
+      const parsed = JSON.parse(backupText);
+      if (!parsed || typeof parsed !== 'object') {
+        setBackupStatus('الرمز غير صالح، تأكد من لصق النسخة الاحتياطية كاملة.');
+        return;
+      }
+      for (const k of ALL_BACKUP_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(parsed, k)) {
+          localStorage.setItem(k, JSON.stringify(parsed[k]));
+        }
+      }
+      setBackupStatus('تمت استعادة مستواك ونقاطك بنجاح! جارٍ التحديث...');
+      setTimeout(() => window.location.reload(), 600);
+    } catch {
+      setBackupStatus('خطأ في صيغة JSON، تأكد من لصق النص كاملاً دون نقص.');
+    }
+  };
+
+  // إكمال المهمة: يمنح النقاط + هدية مجانية لاختيار خلفية لمدة يوم
+  const handleToggleTask = (id) => {
+    const now = Date.now();
+    setNowMs(now);
+    const target = tasks.find((t) => t.id === id);
+    if (!target) return;
+
+    const willComplete = !target.completed;
+    const finalSeconds = getLiveElapsedSeconds(target, now);
+    let newlyEarned = 0;
+
+    let newlyEarnedXp = 0;
+    if (willComplete && !target.pointsClaimed) {
+      newlyEarned = calculatePointsFromSeconds(target, finalSeconds);
+      newlyEarnedXp = calculateXpFromPoints(newlyEarned);
+      if (newlyEarned > 0) {
+        setWalletPoints((prev) => prev + newlyEarned);
+      }
+      if (newlyEarnedXp > 0) {
+        const oldLevel = getLevelProgress(xp).currentLevel;
+        const newTotalXp = (Number(xp) || 0) + newlyEarnedXp;
+        const newLevel = getLevelProgress(newTotalXp).currentLevel;
+        setXp(newTotalXp);
+        if (newLevel > oldLevel) {
+          setStoreNotice(
+            `ترقية! وصلت إلى المستوى ${newLevel} وحصلت على خانة مهمة إضافية + هدية خلفية ليوم واحد!`
+          );
+        } else {
+          setStoreNotice(
+            `مبارك الإنجاز! حصلت على +${newlyEarnedXp} XP وهدية خلفية مجانية ليوم واحد.`
+          );
+        }
+      } else {
+        setStoreNotice(
+          'مبارك الإنجاز! حصلت على هدية مجانية: اختر أي خلفية لمدة يوم من المتجر.'
+        );
+      }
+
+      // تحديث الإحصائيات الدائمة للإنجازات (لا تضيع عند مسح السجل)
+      setLifetimeStats((prev) => ({
+        completedCount: (Number(prev.completedCount) || 0) + 1,
+        totalMinutes: (Number(prev.totalMinutes) || 0) + newlyEarned,
+        moodsCount: Number(prev.moodsCount) || 0,
+      }));
+
+      // منح هدية الخلفية المجانية فقط للمهام التي أنجزت 5 دقائق فعلية على الأقل
+      if (newlyEarned >= 5) {
+        setGiftState((prev) => ({
+          ...prev,
+          credits: (Number(prev.credits) || 0) + 1,
+        }));
+      }
+
+      const timeLabel = new Date(now).toLocaleTimeString('ar-IQ', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      setCompletedHistory((prev) => [
+        {
+          id: `hist-${Date.now()}`,
+          taskId: target.id,
+          title: target.title,
+          elapsedSeconds: finalSeconds,
+          earnedPoints: newlyEarned,
+          earnedXp: newlyEarnedXp,
+          mood: target.mood || '',
+          completedAt: timeLabel,
+        },
+        ...prev,
+      ]);
+    }
+
+    setTasks((prevTasks) =>
+      prevTasks.map((task) => {
+        if (task.id !== id) return task;
+        if (willComplete) {
+          return {
+            ...task,
+            completed: true,
+            accumulatedSeconds: finalSeconds,
+            runningSince: null,
+            pointsClaimed: true,
+            earnedPoints: task.pointsClaimed ? task.earnedPoints : newlyEarned,
+            earnedXp: task.pointsClaimed ? task.earnedXp : newlyEarnedXp,
+          };
+        }
+        return { ...task, completed: false };
+      })
+    );
+  };
+
+  const handleUpdateMood = (id, mood) => {
+    const target = tasks.find((t) => t.id === id);
+    if (target && !target.moodCounted && mood.trim()) {
+      setLifetimeStats((prev) => ({
+        ...prev,
+        moodsCount: (Number(prev.moodsCount) || 0) + 1,
+      }));
+    }
+    setTasks((prevTasks) =>
+      prevTasks.map((task) =>
+        task.id === id
+          ? { ...task, mood, moodCounted: task.moodCounted || Boolean(mood.trim()) }
+          : task
+      )
+    );
+    setCompletedHistory((prev) =>
+      prev.map((item) => (item.taskId === id ? { ...item, mood } : item))
+    );
+  };
+
+  const handleEditTask = (id, newTitle, newMinutes) => {
+    setTasks((prevTasks) =>
+      prevTasks.map((task) => {
+        if (task.id !== id) return task;
+        // منع تقليل مدة المهمة غير المكتملة للتحايل على العقوبة اليومية
+        const safeMinutes = !task.completed
+          ? Math.max(Number(task.minutes) || 15, newMinutes)
+          : newMinutes;
+        if (!task.completed && newMinutes < (Number(task.minutes) || 15)) {
+          setStoreNotice('لا يمكن تقليل مدة مهمة قائمة لتفادي العقوبة (يمكنك زيادتها فقط).');
+        }
+        return { ...task, title: newTitle, minutes: safeMinutes };
+      })
+    );
+  };
+
+  const handleDeleteTask = (id) => {
+    const target = tasks.find((t) => t.id === id);
+    if (!target) return;
+    setLastDeletedTask(target);
+    setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
+  };
+
+  const handleUndoDelete = () => {
+    if (!lastDeletedTask) return;
+    setTasks((prevTasks) => {
+      if (prevTasks.length >= maxTasks) return prevTasks;
+      return [lastDeletedTask, ...prevTasks];
+    });
+    setLastDeletedTask(null);
+  };
+
+  const handleClearCompleted = () => {
+    setTasks((prevTasks) => prevTasks.filter((task) => !task.completed));
+  };
+
+  // --- دوال المتجر والهدايا والأحاديث ---
+  const handleBuyBackground = (bg) => {
+    if (bgStore.unlockedIds.includes(bg.id) || availablePoints < bg.price) {
+      return;
+    }
+    setBgStore((prev) => ({
+      ...prev,
+      unlockedIds: [...prev.unlockedIds, bg.id],
+      activeId: bg.id,
+    }));
+    setStoreNotice(`تم شراء وتفعيل خلفية "${bg.name}" بنجاح!`);
+  };
+
+  // تفعيل خلفية مجاناً لمدة 24 ساعة باستخدام رصيد الهدايا
+  const handleUseGift = (bg) => {
+    if ((Number(giftState.credits) || 0) <= 0) return;
+    const expiresAt = Date.now() + GIFT_DURATION_MS;
+    setGiftState((prev) => ({
+      credits: Math.max(0, (Number(prev.credits) || 0) - 1),
+      trialBg: { id: bg.id, expiresAt },
+    }));
+    setBgStore((prev) => ({ ...prev, activeId: bg.id }));
+    setStoreNotice(`تم تفعيل خلفية "${bg.name}" مجاناً لمدة 24 ساعة!`);
+  };
+
+  const handleSelectBackground = (bgId) => {
+    const found = BACKGROUNDS.find((bg) => bg.id === bgId);
+    setBgStore((prev) => ({ ...prev, activeId: bgId }));
+    if (found) {
+      setStoreNotice(`تم تطبيق خلفية "${found.name}".`);
+    }
+  };
+
+  const handleAddHadith = (text, source) => {
+    if (availablePoints < HADITH_PRICE) return;
+    const newHadith = {
+      id: `hadith-${Date.now()}`,
+      text,
+      source,
+      isCustom: true,
+    };
+    setHadiths((prev) => [newHadith, ...prev]);
+    setHadithSpentPoints((prev) => (Number(prev) || 0) + HADITH_PRICE);
+    setCurrentHadithIdx(0);
+    setStoreNotice('تمت إضافة الحديث الشريف مقابل نقطة واحدة!');
+  };
+
+  // إمكانية حذف أي حديث (سواء مضاف أو افتراضي)
+  const handleDeleteHadith = (hadithId) => {
+    setHadiths((prev) => prev.filter((h) => h.id !== hadithId));
+    setCurrentHadithIdx(0);
+    setStoreNotice('تم حذف الحديث.');
+  };
+
+  const safeHadiths = Array.isArray(hadiths) ? hadiths : [];
+  const activeHadith =
+    safeHadiths.length > 0
+      ? safeHadiths[currentHadithIdx % safeHadiths.length]
+      : null;
+
+  // إحصائيات دائمة لحساب التقدم في الإنجازات العشرة (لا تضيع عند مسح السجل)
+  const customHadithCount = safeHadiths.filter((h) => h.isCustom).length;
+
+  const achievementStats = {
+    completedCount: Number(lifetimeStats.completedCount) || 0,
+    totalMinutes: Number(lifetimeStats.totalMinutes) || 0,
+    walletPoints: Number(walletPoints) || 0,
+    unlockedBgCount: bgStore.unlockedIds.length,
+    customHadithCount,
+    moodsCount: Number(lifetimeStats.moodsCount) || 0,
+    currentLevel: levelInfo.currentLevel,
+  };
+
+  // فتح الإنجازات الجديدة تلقائياً وإظهار إشعار فوري عند كسب لقب جديد
+  useEffect(() => {
+    const newlyUnlocked = ACHIEVEMENTS.filter(
+      (ach) =>
+        !unlockedAchIds.includes(ach.id) &&
+        ach.getProgress(achievementStats) >= ach.target
+    );
+    if (newlyUnlocked.length > 0) {
+      setUnlockedAchIds((prev) => [
+        ...prev,
+        ...newlyUnlocked.map((a) => a.id),
+      ]);
+      const latest = newlyUnlocked[newlyUnlocked.length - 1];
+      setStoreNotice(
+        `إنجاز جديد مفتوح: «${latest.name}» — حصلت على لقب «${latest.title}»!`
+      );
+    }
+  }, [
+    achievementStats.completedCount,
+    achievementStats.totalMinutes,
+    achievementStats.walletPoints,
+    achievementStats.unlockedBgCount,
+    achievementStats.customHadithCount,
+    achievementStats.moodsCount,
+    achievementStats.currentLevel,
+    unlockedAchIds,
+    setUnlockedAchIds,
+  ]);
+
+  if (showWelcome) {
+    return (
+      <HadithWelcome
+        hadith={activeHadith}
+        hasMultiple={safeHadiths.length > 1}
+        onNextHadith={() =>
+          setCurrentHadithIdx((prev) => (prev + 1) % safeHadiths.length)
+        }
+        onEnterApp={() => setShowWelcome(false)}
+        isDarkMode={isDarkMode}
+      />
+    );
+  }
+
+  const counts = {
+    all: tasks.length,
+    active: tasks.filter((t) => !t.completed).length,
+    completed: tasks.filter((t) => t.completed).length,
+  };
+
+
+
+  const activeBackground =
+    BACKGROUNDS.find((bg) => bg.id === bgStore.activeId) || BACKGROUNDS[0];
+
+  const pageBackgroundClass =
+    activeBackground.id === 'default' && isDarkMode
+      ? activeBackground.darkPageClass
+      : activeBackground.pageClass;
+
+  const isHeaderLightText = activeBackground.isDark || (activeBackground.id === 'default' && isDarkMode);
+
+  const filteredTasks = tasks.filter((task) => {
+    if (filter === 'active') return !task.completed;
+    if (filter === 'completed') return task.completed;
+    return true;
+  });
+
+  return (
+    <div
+      dir="rtl"
+      className={`min-h-screen px-4 py-8 transition-colors duration-500 sm:py-12 ${pageBackgroundClass} ${
+        isDarkMode ? 'text-slate-100' : 'text-slate-800'
+      }`}
+    >
+      <div className="mx-auto max-w-2xl">
+        {/* ترويسة التطبيق مع زر الوضع الليلي/النهاري وزر الحديث */}
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
+              <ListTodo className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1
+                  className={`text-xl font-bold sm:text-2xl ${
+                    isHeaderLightText ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
+                  مدير المهام التفاعلي
+                </h1>
+                {activeTitle && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/90 px-2.5 py-0.5 text-[11px] font-bold text-slate-950 shadow-sm">
+                    <Medal className="h-3 w-3" />
+                    {activeTitle}
+                  </span>
+                )}
+              </div>
+              <p
+                className={`text-xs sm:text-sm ${
+                  isHeaderLightText ? 'text-slate-300' : 'text-slate-600'
+                }`}
+              >
+                تطبيق تعليمي عملي لمفاهيم React الأساسية
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* زر التبديل بين الوضع الليلي والنهاري */}
+            <button
+              type="button"
+              onClick={() =>
+                setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'))
+              }
+              title={isDarkMode ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
+              aria-label={isDarkMode ? 'الوضع النهاري' : 'الوضع الليلي'}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm transition ${
+                isDarkMode
+                  ? 'bg-slate-800 text-amber-300 hover:bg-slate-700'
+                  : 'bg-white/90 text-slate-700 hover:bg-white'
+              }`}
+            >
+              {isDarkMode ? (
+                <>
+                  <Sun className="h-3.5 w-3.5" />
+                  <span>نهاري</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5" />
+                  <span>ليلي</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenBackup}
+              title="حفظ واستعادة المستوى والنقاط"
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm transition ${
+                isDarkMode
+                  ? 'bg-slate-800 text-sky-300 hover:bg-slate-700'
+                  : 'bg-white/90 text-sky-700 hover:bg-white'
+              }`}
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>حفظ/استعادة</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowWelcome(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>حديث آل محمد ﷺ</span>
+            </button>
+          </div>
+        </header>
+
+        {/* شريط تنبيه عند توفر هدية خلفية مجانية */}
+        {(Number(giftState.credits) || 0) > 0 && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-pink-300/70 bg-gradient-to-l from-pink-500/90 to-rose-500/90 px-4 py-3 text-xs font-semibold text-white shadow-md">
+            <div className="flex items-center gap-2">
+              <Gift className="h-4 w-4 shrink-0" />
+              <span>
+                لديك {giftState.credits} هدية مجانية! اختر أي خلفية من المتجر لمدة 24 ساعة.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('store')}
+              className="rounded-lg bg-white px-3 py-1 text-rose-600 transition hover:bg-rose-50"
+            >
+              استخدم هديتك
+            </button>
+          </div>
+        )}
+
+        {/* بطاقة المستوى ونقاط الخبرة (XP) */}
+        <div
+          className={`mb-4 rounded-2xl border px-5 py-3.5 shadow-sm backdrop-blur-md ${
+            isDarkMode
+              ? 'border-purple-500/30 bg-slate-900/85 text-slate-100'
+              : 'border-purple-200/80 bg-purple-50/80 text-slate-800'
+          }`}
+        >
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-600 text-white shadow-sm">
+                <Award className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-bold">
+                  {levelInfo.currentLevel === 0
+                    ? 'المستوى المبتدئ (0)'
+                    : `المستوى ${levelInfo.currentLevel}`}
+                  <span className="mr-2 rounded-full bg-purple-600/15 px-2 py-0.5 text-[11px] font-semibold text-purple-600">
+                    +{levelInfo.currentLevel} خانة إضافية
+                  </span>
+                </p>
+                <p
+                  className={`text-[11px] ${
+                    isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  كل 5 دقائق إنجاز = 1 XP • الترقية تمنحك خانة مهمة إضافية
+                </p>
+              </div>
+            </div>
+
+            <div className="text-left text-xs font-bold text-purple-600">
+              {levelInfo.nextLevel ? (
+                <span>
+                  {xp} / {levelInfo.nextRequiredXp} XP (للمستوى {levelInfo.nextLevel})
+                </span>
+              ) : (
+                <span>{xp} XP • وصلت لأعلى مستوى (10)!</span>
+              )}
+            </div>
+          </div>
+
+          <div
+            className={`h-2.5 w-full overflow-hidden rounded-full ${
+              isDarkMode ? 'bg-slate-800' : 'bg-purple-200/70'
+            }`}
+          >
+            <div
+              style={{ width: `${levelInfo.progressPercent}%` }}
+              className="h-full rounded-full bg-gradient-to-l from-purple-600 to-indigo-500 transition-all duration-500"
+            />
+          </div>
+        </div>
+
+        {/* بطاقة رصيد النقاط + أزرار التنقل */}
+        <div
+          className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 shadow-sm backdrop-blur-md ${
+            isDarkMode
+              ? 'border-slate-700 bg-slate-900/85 text-slate-100'
+              : 'border-amber-200/70 bg-amber-50/80 text-slate-800'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/20 text-amber-500">
+              <Trophy className="h-5 w-5" />
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-extrabold text-amber-500">
+                {availablePoints}
+              </span>
+              <span
+                className={`text-xs font-semibold ${
+                  isDarkMode ? 'text-amber-300' : 'text-amber-800'
+                }`}
+              >
+                نقطة متاحة
+              </span>
+              {totalPenalties > 0 && (
+                <span className="mr-2 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                  عقوبات: -{totalPenalties}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab('tasks')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                activeTab === 'tasks'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : isDarkMode
+                  ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  : 'bg-white/80 text-slate-700 hover:bg-white'
+              }`}
+            >
+              <ListTodo className="h-3.5 w-3.5" />
+              <span>المهام</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('store')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                activeTab === 'store'
+                  ? 'bg-amber-500 text-white shadow-sm'
+                  : isDarkMode
+                  ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  : 'bg-white/80 text-slate-700 hover:bg-white'
+              }`}
+            >
+              <Store className="h-3.5 w-3.5" />
+              <span>المتجر</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('achievements')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                activeTab === 'achievements'
+                  ? 'bg-purple-600 text-white shadow-sm'
+                  : isDarkMode
+                  ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  : 'bg-white/80 text-slate-700 hover:bg-white'
+              }`}
+            >
+              <Medal className="h-3.5 w-3.5" />
+              <span>الإنجازات</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('history')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                activeTab === 'history'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : isDarkMode
+                  ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  : 'bg-white/80 text-slate-700 hover:bg-white'
+              }`}
+            >
+              <History className="h-3.5 w-3.5" />
+              <span>السجل</span>
+            </button>
+          </div>
+        </div>
+
+        {/* البطاقة الرئيسية للتطبيق */}
+        <main
+          className={`space-y-5 rounded-2xl border p-5 shadow-xl shadow-slate-900/15 backdrop-blur-md transition-colors sm:p-6 ${
+            isDarkMode
+              ? 'border-slate-700/80 bg-slate-900/90 text-slate-100'
+              : 'border-white/60 bg-white/85 text-slate-800'
+          }`}
+        >
+          {storageError && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800">
+              <span>{storageError}</span>
+              <button
+                type="button"
+                onClick={() => setStorageError('')}
+                aria-label="إغلاق تنبيه التخزين"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {lastDeletedTask && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-xs text-white shadow">
+              <span className="truncate">
+                تم حذف «{lastDeletedTask.title}»
+              </span>
+              <button
+                type="button"
+                onClick={handleUndoDelete}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-500 px-2.5 py-1 font-semibold text-white hover:bg-indigo-400"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>تراجع</span>
+              </button>
+            </div>
+          )}
+
+          {penaltyNotice && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800 shadow-sm">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+                <span>{penaltyNotice}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPenaltyNotice('')}
+                aria-label="إغلاق تنبيه العقوبة"
+                className="text-rose-600 hover:text-rose-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {storeNotice && (
+            <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 shadow-sm">
+              <span>{storeNotice}</span>
+              <button
+                type="button"
+                onClick={() => setStoreNotice('')}
+                aria-label="إغلاق التنبيه"
+                className="text-emerald-600 hover:text-emerald-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {activeTab === 'store' ? (
+            <StoreView
+              backgrounds={BACKGROUNDS}
+              unlockedIds={bgStore.unlockedIds}
+              activeId={bgStore.activeId}
+              availablePoints={availablePoints}
+              hadiths={safeHadiths}
+              freeGiftCredits={Number(giftState.credits) || 0}
+              trialBackground={giftState.trialBg}
+              nowMs={nowMs}
+              maxTasks={maxTasks}
+              onBuy={handleBuyBackground}
+              onSelect={handleSelectBackground}
+              onUseGift={handleUseGift}
+              onBuyExtraSlot={handleBuyExtraSlot}
+              onAddHadith={handleAddHadith}
+              onDeleteHadith={handleDeleteHadith}
+              onRestoreHadiths={() => {
+                setHadiths((prev) => {
+                  const existingIds = new Set(prev.map((h) => h.id));
+                  const missing = INITIAL_HADITHS.filter((h) => !existingIds.has(h.id));
+                  return [...prev, ...missing];
+                });
+                setStoreNotice('تمت استعادة الأحاديث الافتراضية.');
+              }}
+              isDarkMode={isDarkMode}
+            />
+          ) : activeTab === 'achievements' ? (
+            <AchievementsView
+              achievements={ACHIEVEMENTS}
+              stats={achievementStats}
+              unlockedAchIds={unlockedAchIds}
+              activeTitle={activeTitle}
+              onSelectTitle={(title) => {
+                setActiveTitle(title);
+                if (title) setStoreNotice(`تم تفعيل لقب «${title}»!`);
+              }}
+              isDarkMode={isDarkMode}
+            />
+          ) : activeTab === 'history' ? (
+            <HistoryView
+              history={completedHistory}
+              onClearHistory={() => setCompletedHistory([])}
+              isDarkMode={isDarkMode}
+            />
+          ) : (
+            <>
+              <TaskForm
+                onAddTask={handleAddTask}
+                taskCount={tasks.length}
+                maxTasks={maxTasks}
+                availablePoints={availablePoints}
+                onBuyExtraSlot={handleBuyExtraSlot}
+                isDarkMode={isDarkMode}
+              />
+
+              <FilterBar
+                currentFilter={filter}
+                onFilterChange={setFilter}
+                counts={counts}
+                isDarkMode={isDarkMode}
+              />
+
+              {filteredTasks.length === 0 ? (
+                <div
+                  className={`flex flex-col items-center justify-center rounded-xl border border-dashed py-10 text-center ${
+                    isDarkMode
+                      ? 'border-slate-700 bg-slate-800/50'
+                      : 'border-slate-200 bg-slate-50/70'
+                  }`}
+                >
+                  <CheckCircle2 className="mb-2 h-10 w-10 text-slate-400" />
+                  <p className={`text-sm font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                    {filter === 'all'
+                      ? 'لا توجد مهام حالياً. أضف مهمتك الأولى بالأعلى!'
+                      : filter === 'active'
+                      ? 'لا توجد مهام قيد التنفيذ حالياً.'
+                      : 'لا توجد مهام مكتملة بعد.'}
+                  </p>
+                </div>
+              ) : (
+                <ul className="space-y-2.5">
+                  {filteredTasks.map((task) => (
+                    <TaskItem
+                      key={task.id}
+                      task={task}
+                      nowMs={nowMs}
+                      onToggleTimer={handleToggleTimer}
+                      onToggle={handleToggleTask}
+                      onEdit={handleEditTask}
+                      onDelete={handleDeleteTask}
+                      onUpdateMood={handleUpdateMood}
+                      isDarkMode={isDarkMode}
+                    />
+                  ))}
+                </ul>
+              )}
+
+              {counts.completed > 0 && (
+                <div
+                  className={`flex items-center justify-end border-t pt-3 ${
+                    isDarkMode ? 'border-slate-700' : 'border-slate-100'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={handleClearCompleted}
+                    className="text-xs font-medium text-rose-500 transition hover:text-rose-400 hover:underline"
+                  >
+                    حذف المهام المكتملة ({counts.completed})
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      {showBackupModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div
+            className={`w-full max-w-lg rounded-2xl p-5 shadow-xl ${
+              isDarkMode ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-800'
+            }`}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-bold">حفظ واستعادة المستوى والنقاط</h3>
+              <button
+                type="button"
+                onClick={() => setShowBackupModal(false)}
+                className="rounded-lg p-1 hover:bg-slate-200/50"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mb-2 text-xs opacity-80">
+              يُحفظ مستواك ونقاطك تلقائياً في المتصفح. انسخ هذا الرمز كنسخة احتياطية أو الصق رمزاً سابقاً لاستعادته:
+            </p>
+            <textarea
+              dir="ltr"
+              value={backupText}
+              onChange={(e) => setBackupText(e.target.value)}
+              rows={6}
+              className={`mb-3 w-full rounded-xl border p-2.5 font-mono text-[11px] ${
+                isDarkMode
+                  ? 'border-slate-700 bg-slate-800 text-slate-100'
+                  : 'border-slate-300 bg-slate-50 text-slate-800'
+              }`}
+            />
+            {backupStatus && (
+              <p className="mb-3 text-xs font-semibold text-emerald-500">{backupStatus}</p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleCopyBackup}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              >
+                <Download className="h-3.5 w-3.5" />
+                نسخ رمز التقدم
+              </button>
+              <button
+                type="button"
+                onClick={handleRestoreBackup}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                استعادة التقدم
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
